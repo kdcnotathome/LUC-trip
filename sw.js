@@ -1,5 +1,5 @@
 // 旅行手帳 V1.1
-const APP = 'trip-app-V1.1-google-account-1';   // 內部快取識別碼，顯示版本仍為 V1.1
+const APP = 'trip-app-V1.1-google-room-cat-4-rope';   // 內部快取識別碼，顯示版本仍為 V1.1
 const LIBS = 'trip-libs';      // 字型、雲端程式、QR 產生器
 
 self.addEventListener('install', e => {

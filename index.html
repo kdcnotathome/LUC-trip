@@ -323,6 +323,22 @@ textarea.code{height:180px;font-size:12px;font-family:ui-monospace,monospace}
 body.with-members #page-spots{padding-bottom:calc(var(--nav) + 70px + env(safe-area-inset-bottom))}
 .member-row{display:flex;align-items:center;gap:12px;margin:10px 0;border-bottom:1px dashed var(--paper2);padding-bottom:6px}.member-row .fld{flex:1;min-width:0}.member-hide{display:flex;align-items:center;gap:4px;font-size:13px;white-space:nowrap}.member-hide input{width:auto}
 #accountGate{position:fixed;inset:0;z-index:99999;background:#faf1df;display:grid;place-items:center;padding:22px;color:#46382b}#accountGate[hidden]{display:none}.account-panel{width:min(100%,380px);text-align:center;background:#fffaf0;border:1px solid #8a7358;border-radius:20px;padding:28px 22px;box-shadow:0 8px 24px #7c5d3820}.account-panel img{width:88px;height:88px;border-radius:19px}.account-panel p{line-height:1.65}.account-panel .btn{margin:8px auto}.account-panel .muted{overflow-wrap:anywhere}.acct-mail{overflow-wrap:anywhere}
+
+/* 首頁桌面房間配置 */
+.rest-cat{position:absolute;left:clamp(0px,calc(50% + 75px),calc(100% - 110px));bottom:8px;width:106px;height:80px;z-index:4;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation;outline-offset:3px}
+.rest-cat svg{display:block;width:100%;height:auto}.rest-cat.walking .lg{transform-box:fill-box;transform-origin:50% 0;animation:leg .3s ease-in-out infinite alternate}.rest-cat.walking .lg.b{animation-direction:alternate-reverse}.rest-cat.walking .cat-tail{transform-box:fill-box;transform-origin:100% 100%;animation:tail 1s ease-in-out infinite alternate}
+@media(min-width:800px){
+#page-home .room{max-width:none;width:100%;min-height:calc(100dvh - var(--nav) - env(safe-area-inset-bottom))}
+#page-home .wall{width:min(100%,1500px);max-width:none;margin:0 auto;padding:0 clamp(28px,5vw,85px) 24px;display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);grid-template-areas:'lamp lamp' 'garland frame' 'garland weather' 'cork objs';gap:20px 48px;align-items:center;align-content:start;box-sizing:border-box}
+#page-home .lamp{grid-area:lamp;justify-self:center}#page-home .frame{grid-area:frame;width:90%;max-width:440px;margin:30px auto 12px;justify-self:center;box-sizing:border-box}
+#page-home .garland{grid-area:garland;align-self:center;margin:0;min-width:0}#page-home .garland-track{flex-wrap:wrap;overflow:visible;gap:0;padding:0 10px 5px}#page-home .slot{height:175px}
+#page-home .wall-row{grid-area:weather;margin:0 auto;width:100%;max-width:440px;gap:22px}#page-home .win{max-height:190px}#page-home .cal{min-height:155px}
+#page-home .cork{grid-area:cork;margin:0;max-width:550px;width:100%;box-sizing:border-box;justify-self:center}#page-home .objs{grid-area:objs;margin:0;align-self:center}
+#page-home .floor-scene{margin-top:0;height:180px;flex:none}#page-home .wainscot{height:62px}#page-home .floor{height:118px}#page-home .sofa{width:300px;bottom:24px}#page-home .rest-cat{left:calc(50% + 155px);bottom:12px}
+}
+@media(prefers-reduced-motion:reduce){.rest-cat .lg,.rest-cat .cat-tail{animation:none!important}}
+
+.garland-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.garland-head .edit{display:inline-flex;align-items:center;gap:3px}.empty-pola{height:151px;cursor:default;animation:none;transform:rotate(-2deg);pointer-events:none}.empty-pola:before{background:#d9b48a}.rest-cat .cat-breathe{transform-origin:50% 85%;transform-box:fill-box;animation:cat-breathe 3s ease-in-out infinite}.cat-dream{animation:cat-dream 3s ease-in-out infinite}.cat-eye{transform-box:fill-box;transform-origin:center;animation:cat-blink 4s infinite}.rest-cat.walking svg{animation:catbob .3s ease-in-out infinite alternate}@keyframes cat-breathe{50%{transform:scaleY(1.035)}}@keyframes cat-dream{0%,100%{opacity:.2;transform:translateY(2px)}50%{opacity:.85;transform:translateY(-3px)}}@keyframes cat-blink{0%,45%,50%,100%{transform:scaleY(1)}47%{transform:scaleY(.12)}}@media(prefers-reduced-motion:reduce){.rest-cat *, .rest-cat.walking svg{animation:none!important}} 
 </style>
 </head>
 <body>
@@ -498,9 +514,9 @@ const CAT_SVG=`<svg viewBox="0 0 120 84" fill="none" stroke-linecap="round" stro
 <path d="M84 22L86 6L96 18Z" fill="#F29A4A" stroke="#3A2E28" stroke-width="2.5"/><path d="M100 18L108 5L110 22Z" fill="#F29A4A" stroke="#3A2E28" stroke-width="2.5"/>
 <path d="M87 17L88 10L93 16Z" fill="#F4AFA6"/><path d="M103 17L107 10L108 19Z" fill="#F4AFA6"/>
 <circle cx="96" cy="32" r="16" fill="#F29A4A" stroke="#3A2E28" stroke-width="2.5"/>
-<ellipse cx="104" cy="38" rx="6" ry="4.5" fill="#FFF3E6"/>
+<ellipse cx="68" cy="59" rx="20" ry="6" fill="#FFE2B2"/><ellipse cx="104" cy="38" rx="7" ry="5" fill="#FFF3E6"/><path d="M90 20l3 5M97 18v5M103 21l-2 4" stroke="#BD6E32" stroke-width="2"/>
 <circle cx="90" cy="37" r="3" fill="#F4AFA6"/>
-<path d="M96 29q2-3 4 0" stroke="#3A2E28" stroke-width="2.2"/>
+<g class="cat-eye"><ellipse cx="97" cy="29" rx="3.4" ry="4" fill="#49382E"/><circle cx="98" cy="27.5" r="1.2" fill="white"/></g>
 <path d="M107 34.5l2.5 1.5-2.5 1.5z" fill="#E2553F" stroke="#E2553F" stroke-width="1"/>
 <path d="M105 39q2 2 4 0" stroke="#3A2E28" stroke-width="1.6"/>
 <path d="M107 37l10-2M107 39l10 1" stroke="#3A2E28" stroke-width="1.2"/>
@@ -806,7 +822,7 @@ function renderHome(){
     else if(td){const[icn,txt]=wx(td.code);if(!night)sky=SKY[icn];winIn=`${ic(icn,34)}<b>${Math.round(td.max)}°</b>`;winTag=`${esc(p.name)}・今天${txt}`;opened=true}
     else winTag='天氣資料過期了';
   }
-  const sos=ordered(trip.sos);
+  
   $('#page-home').innerHTML=`<div class="room"><div class="wall">
 <div class="lamp${online?' lit':''}">${LAMP}<span class="lamp-tag">${online?'有網路':'離線中'}</span></div>
 <div class="frame wall-item" style="--i:0;--rot:-1deg"><span class="nail"></span><h1 class="ftitle" id="fTitle" contenteditable="true" spellcheck="false" enterkeyhint="done">${esc(trip.title)}</h1>${SUITCASE}</div>
@@ -816,17 +832,13 @@ ${garlandHTML()}
   <div class="win-wrap wall-item" style="--i:3;--rot:1.5deg"><button class="win${opened?' opened':''}${night?' night':''}" data-act="wxopen" style="--sky:${sky}"><span class="win-glass">${winIn}</span><span class="curtain l"></span><span class="curtain r"></span></button><span class="win-tag">${winTag}</span></div>
 </div>
 <div class="cork wall-item" style="--i:4"><div class="cork-head"><span class="label">常用連結</span><button class="label edit" data-tab="set">${ic('edit',14)}編輯</button></div><div class="notes">${ordered(trip.links).map(noteTile).join('')}</div></div>
-<div class="memo wall-item" style="--i:5;--rot:.8deg"><h2>${st.t==='during'?'今天':'Day '+d}${trip.from?'・'+fmtD(dayDate(d)):''}</h2>
-${list.length?list.map(s=>`<div class="mini" data-act="openspot" data-id="${s.id}"><span class="time">${esc(s.time||'--:--')}</span><span>${esc(s.name)}</span>${ic('arrow',16)}</div>`).join(''):'<p class="muted">這天還沒有安排，到「行程」新增</p>'}</div>
 <div class="objs">
   <button class="obj wall-item" data-act="hotel" style="--i:6;--rot:-2deg">${KEY_SVG}<span class="obj-tag">回住宿</span></button>
   <button class="obj wall-item" data-tab="qr" style="--i:7;--rot:1.5deg">${TICKET_SVG}<span class="obj-tag">QR 票夾</span></button>
   <button class="obj wall-item" data-tab="map" style="--i:8;--rot:-1deg">${MAP_SVG}<span class="obj-tag">地圖</span></button>
 </div>
-<div class="sos-board sos wall-item" style="--i:9;--rot:-.6deg"><div class="row-between"><h2>緊急電話</h2><button class="label edit" data-tab="set">${ic('edit',14)}編輯</button></div>
-${sos.length?sos.map(x=>`<a href="${telHref(x.tel)}"><span>${esc(x.name)}</span><b>${esc(x.tel)}</b></a>`).join(''):'<p class="muted small">還沒有，到「設定」加入當地的報警、救護電話</p>'}</div>
 </div>
-<div class="floor-scene"><div class="wainscot"></div><div class="floor"></div><div class="sofa">${SOFA_SVG}</div><button class="slippers" data-act="introtoggle">${SLIPPERS}<span>開場動畫：${introOn?'開':'關'}</span></button></div>
+<div class="floor-scene"><div class="wainscot"></div><div class="floor"></div><div class="sofa">${SOFA_SVG}</div>${catHomeHTML()}<button class="slippers" data-act="introtoggle">${SLIPPERS}<span>開場動畫：${introOn?'開':'關'}</span></button></div>
 </div>`;
 }
 function wallIn(){const w=$('#page-home .wall');if(!w)return;w.classList.remove('approach');void w.offsetWidth;w.classList.add('approach')}
@@ -842,12 +854,18 @@ async function uploadCover(p,blob){if(!navigator.onLine)throw Error('共享封�
 async function watchCover(){const seq=++coverSeq;if(coverUnsub){coverUnsub();coverUnsub=null}const p=trip;if(!p.cloud)return;const fb=await cloudInit();if(!fb||seq!==coverSeq)return;coverUnsub=fb.onSnapshot(fb.doc(fb.db,'accountTrips',p.id,'cover','main'),async snap=>{if(!snap.exists()||seq!==coverSeq||LS.get('tp.coverpending.'+p.id,false))return;const d=snap.data();if(!d.image)return;await PDB.put({id:p.id,blob:new Blob([d.image.toUint8Array()],{type:d.mime})});if(curTab==='home'&&trip.id===p.id)renderHome()},e=>console.warn('cover',e))}
 
 function polaCap(p,detail=false){return p.from?(detail?`<b class="date-line">${fmtDot(p.from)} – ${fmtDot(p.to||p.from)}</b>`:`<b>${fmtDot(p.from)}</b><i>– ${fmtDot(p.to||p.from)}</i>`):'<b>日期未定</b>'}
+function homeTrips(){return allProjects().filter(p=>!p.blank).sort((a,b)=>(b.from||'').localeCompare(a.from||'')||(b.created||0)-(a.created||0))}
+function visibleHomeTrips(all=homeTrips()){
+ const hidden=LS.get('tp.homeHidden',[]),current=all.find(p=>p.id===trip.id);
+ const selected=all.filter(p=>!hidden.includes(p.id)&&p.id!==trip.id);
+ return (current?[current,...selected]:selected).slice(0,3).sort((a,b)=>all.indexOf(a)-all.indexOf(b));
+}
 function garlandHTML(){
-  const ps=allProjects().sort((a,b)=>{if(!a.from&&b.from)return -1;if(a.from&&!b.from)return 1;return (b.from||'').localeCompare(a.from||'')||(b.created||0)-(a.created||0)});
-  setTimeout(fillGarlandPhotos,0);
-  return `<div class="garland wall-item" style="--i:1"><div class="garland-head"><span class="label">我們的旅行・${ps.length} 趟</span></div><div class="garland-track">
-<div class="slot"><button class="pola add" data-act="padd"><span class="pola-photo">${ic('plus',28)}</span><span class="pola-cap"><b>新增</b><small>下一趟旅行</small></span></button></div>
+ const all=homeTrips(),ps=visibleHomeTrips(all);
+ setTimeout(fillGarlandPhotos,0);
+ return `<div class="garland wall-item" style="--i:1"><div class="garland-head"><button class="label" data-act="filtertrips">我們的旅行・${all.length} 趟 ▾</button><button class="label edit" data-act="padd">${ic('plus',14)}新增</button></div><div class="garland-track">
 ${ps.map(p=>`<div class="slot"><button class="pola${p.id===trip.id?' cur':''}" style="--pcolor:${coverColor(p)}" data-act="popen" data-id="${p.id}"><span class="pola-photo" data-ph="${p.id}">${ic('camera',26)}</span><span class="pola-cap">${polaCap(p)}<small>${esc(p.place||'點我編輯')}</small></span></button></div>`).join('')}
+${Array.from({length:3-ps.length},()=>all.length<3?'<div class="slot"><div class="pola add empty-pola" aria-hidden="true"></div></div>':'<div class="slot" aria-hidden="true"></div>').join('')}
 </div></div>`;
 }
 async function fillGarlandPhotos(){
@@ -906,24 +924,19 @@ async function editProject(p){
 }
 
 /* ========== 橘貓散步 ========== */
+let catBusyUntil=0,catTimer=null;
+const CAT_REST=`<svg viewBox="0 0 120 84" fill="none" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="61" cy="75" rx="48" ry="5" fill="#8b6034" opacity=".14"/><g class="cat-breathe" stroke="#67432f" stroke-width="1.8"><path d="M83 60Q115 70 111 48Q109 40 101 44" stroke="#67432f" stroke-width="13"/><path d="M83 60Q115 70 111 48Q109 40 101 44" stroke="#e99a48" stroke-width="9"/><path d="M105 62l4-6M107 49l5 1" stroke="#bd6e32" stroke-width="3"/><ellipse cx="70" cy="55" rx="32" ry="20" fill="#efa653"/><ellipse cx="76" cy="64" rx="19" ry="10" fill="#ffdfad" stroke="none"/><path d="M63 36q-4 7-2 12M74 35q-4 7-2 11M85 38q-5 6-3 11" stroke="#bd6e32" stroke-width="3"/><ellipse cx="49" cy="70" rx="16" ry="5" fill="#ffca87"/><path d="M17 39L14 16Q15 13 19 16L32 27M43 26L58 14Q62 13 61 19L59 39" fill="#efa653"/><path d="M19 21l9 10-8 3zM55 21l-9 10 10 3z" fill="#f6aaa0" stroke="none"/><ellipse cx="38" cy="45" rx="27" ry="23" fill="#efa653"/><path d="M30 25l3 8M39 23v9M48 25l-3 8M13 39l8 3M55 38l8-3" stroke="#bd6e32" stroke-width="2.5"/><ellipse cx="38" cy="54" rx="17" ry="10" fill="#fff0d6" stroke="none"/><path d="M20 44q5 5 10 0M45 44q5 5 10 0" stroke-width="2"/><ellipse cx="18" cy="51" rx="4" ry="2.5" fill="#ef9a8c" stroke="none"/><ellipse cx="57" cy="51" rx="4" ry="2.5" fill="#ef9a8c" stroke="none"/><path d="M34 50q4-3 8 0l-4 4z" fill="#bd7464"/><path d="M38 54v2m-7 0q3 5 7 0q4 5 7 0M18 55L5 52M18 59L5 61M57 55l13-3M57 59l13 2" stroke-width="1.3"/><ellipse cx="28" cy="70" rx="15" ry="6" fill="#ffca87"/><path d="M21 69v3M26 69v3M45 69v3M50 69v3" stroke="#bd6e32" stroke-width="1.2"/></g><g class="cat-dream" fill="#a0805e" stroke="none" font-family="system-ui" font-weight="bold"><text x="68" y="22" font-size="9">z</text><text x="80" y="12" font-size="12">Z</text></g></svg>`;
+function catHomeHTML(){return `<button type="button" class="rest-cat" data-act="catwalk" aria-label="橘貓散步">${CAT_REST}</button>`}
 function catWalk(){
-  if(reduceMotion())return;
-  const sc=$('#page-home .floor-scene');if(!sc||sc.querySelector('.cat'))return;
-  const c=document.createElement('div'),left=Math.random()<.5;
-  c.className='cat'+(left?' left':'');
-  c.style.setProperty('--dist',(sc.clientWidth+20)+'px');
-  c.style.setProperty('--dur',(8+Math.random()*5).toFixed(1)+'s');
-  c.innerHTML=`<span class="cat-bubble">${['喵～','喵？','呼嚕嚕','喵嗚～'][Math.floor(Math.random()*4)]}</span><div class="cat-hop"><div class="cat-flip">${CAT_SVG}</div></div>`;
-  c.addEventListener('animationend',e=>{if(e.target===c)c.remove()});
-  c.addEventListener('click',()=>{c.classList.add('meow');const h=c.querySelector('.cat-hop');h.classList.remove('hop');void h.offsetWidth;h.classList.add('hop');clearTimeout(c._t);c._t=setTimeout(()=>c.classList.remove('meow'),1600)});
-  sc.appendChild(c);
+ if(Date.now()<catBusyUntil)return;const sc=$('#page-home .floor-scene'),c=sc?.querySelector('.rest-cat');if(!c)return;
+ catBusyUntil=Date.now()+18000;const start=c.offsetLeft,w=c.offsetWidth,edge=Math.max(4,sc.clientWidth-w-8);
+ c.innerHTML=`<div class="cat-moving">${CAT_SVG}</div>`;c.classList.add('walking');
+ const moving=c.firstElementChild;const left=4;const right=edge;const frames=[{transform:'translateX(0)'},{transform:`translateX(${left-start}px)`,offset:.33},{transform:`translateX(${left-start}px)`,offset:.34},{transform:`translateX(${right-start}px)`,offset:.78},{transform:`translateX(${right-start}px)`,offset:.79},{transform:'translateX(0)'}];
+ const anim=c.animate(frames,{duration:15000,easing:'linear',fill:'none'});const face=moving.animate([{transform:'scaleX(-1)'},{transform:'scaleX(-1)',offset:.33},{transform:'scaleX(1)',offset:.34},{transform:'scaleX(1)',offset:.78},{transform:'scaleX(-1)',offset:.79},{transform:'scaleX(-1)'}],{duration:15000,easing:'steps(1,end)'});
+ clearTimeout(catTimer);catTimer=setTimeout(()=>{if(c.isConnected){c.classList.remove('walking');c.innerHTML=CAT_REST}},15000);
 }
-let catT=null;
-function scheduleCat(first){
-  clearTimeout(catT);
-  catT=setTimeout(()=>{if(curTab==='home'&&!document.hidden&&!$('#intro'))catWalk();scheduleCat(false)},first?4000+Math.random()*5000:12000+Math.random()*25000);
-}
-
+function scheduleCat(){}
+function filterTrips(){const ps=homeTrips(),selected=visibleHomeTrips(ps).map(p=>p.id);$('#sheet').innerHTML=`<div class="sheet-grip"></div><h3>選擇顯示的旅行</h3><p class="muted small">最多顯示 3 趟，目前旅行保留顯示。隱藏不會刪除旅行。</p><p id="homeFilterCount" class="small"></p>${ps.map(p=>`<label class="fld" style="display:flex;align-items:center;gap:10px;flex-direction:row"><input type="checkbox" data-trip-filter="${esc(p.id)}" ${selected.includes(p.id)?'checked':''} ${p.id===trip.id?'disabled':''} style="width:auto"><span>${esc(p.place||p.title)}${p.id===trip.id?'（目前）':''}</span></label>`).join('')}<div class="btns"><button class="btn" data-act="savefiltertrips">確定</button><button class="btn white" data-act="closesheet">取消</button></div>`;$('#sheetbg').classList.add('on');const inputs=[...document.querySelectorAll('[data-trip-filter]')];const count=()=>{const n=inputs.filter(x=>x.checked).length;$('#homeFilterCount').textContent='已選 '+n+' / 3 趟';};inputs.forEach(x=>x.onchange=()=>{if(inputs.filter(v=>v.checked).length>3){x.checked=false;toast('首頁最多顯示 3 趟旅行')}count()});count()}
 /* ========== 開場：開門 → 走進去 → 走到牆前 ========== */
 function playIntro(){
   const el=$('#intro');if(!el)return;
@@ -1335,7 +1348,7 @@ function renderSettings(){
   const sw=!!(navigator.serviceWorker&&navigator.serviceWorker.controller),w=wxData(),mode=netMode();
   
   $('#page-set').innerHTML=`<div class="pagehead"><h1>設定</h1></div>
-<section class="card tape"><h2>我的帳號</h2><p class="acct-mail"><b>${esc(LS.get('tp.myname',''))}</b><br><small class="muted">${esc(accountUser?.email||'Google 帳號')}</small></p><p class="small muted">${navigator.onLine?'Google 已登入・雲端同步已啟用':'離線・顯示已下載資料'}　我的旅行：${allProjects().filter(p=>!p.blank).length} 趟</p><label class="fld"><span>顯示名稱（14 字以內）</span><input id="myName" value="${esc(LS.get('tp.myname',''))}" placeholder="輸入名稱（最多14字）"></label><div class="btns"><button class="btn" data-act="savename">確定</button><button class="btn white" data-act="syncaccount">同步旅行</button><button class="btn white" data-act="logout">登出</button></div>${legacyLS.get('tp.list',[]).length?'<p class="muted small">這個瀏覽環境有舊版旅行，可選擇移轉一份至帳號。</p><button class="btn white" data-act="migratelegacy">移轉舊版旅行</button>':''}${LS.get('tp.hidden',[]).length?'<button class="btn white" data-act="unhideall">恢復本機隱藏的旅行</button>':''}</section>
+<section class="card tape"><h2>我的帳號</h2><p class="acct-mail"><b>${esc(LS.get('tp.myname',''))}</b><br><small class="muted">${esc(accountUser?.email||'Google 帳號')}</small></p><p class="small muted">${navigator.onLine?'Google 已登入・雲端同步已啟用':'離線・顯示已下載資料'}　我的旅行：${allProjects().filter(p=>!p.blank).length} 趟</p><label class="fld"><span>顯示名稱（14 字以內）</span><input id="myName" value="${esc(LS.get('tp.myname',''))}" placeholder="輸入名稱（最多14字）"></label><div class="btns"><button class="btn" data-act="savename">確定</button><button class="btn white" data-act="syncaccount">同步旅行</button><button class="btn white" data-act="logout">登出</button></div>${LS.get('tp.hidden',[]).length?'<button class="btn white" data-act="unhideall">恢復本機隱藏的旅行</button>':''}</section>
 <section class="card"><h2>加入朋友的旅行</h2><p class="small">掃描邀請 QR 並登入 Google 帳號加入一次即可，其他裝置會自動同步。也可貼上邀請連結。</p>
 <div class="btns"><button class="btn" data-act="joincode">貼上邀請連結／專案碼</button></div></section>
 <section class="card"><h2>網路模式</h2>
@@ -1356,9 +1369,6 @@ ${placeRows()}
 </ol></section>
 <section class="card"><div class="row-between"><h2>常用連結</h2><button class="btn small" data-act="addlink">${ic('plus',15)}新增</button></div>
 ${ordered(trip.links).map(l=>`<div class="lrow"><span class="dot c-${l.color}"></span><span class="t">${esc(l.title)}${l.url?'':' <small class="muted">（還沒填連結）</small>'}</span><button class="btn small white" data-act="editlink" data-id="${l.id}">${ic('edit',15)}</button></div>`).join('')||'<p class="muted">還沒有連結</p>'}</section>
-<section class="card"><div class="row-between"><h2>緊急電話</h2><button class="btn small" data-act="addsos">${ic('plus',15)}新增</button></div>
-${ordered(trip.sos).map(x=>`<div class="lrow"><span class="t">${esc(x.name)} <small class="muted">${esc(x.tel)}</small></span><button class="btn small white" data-act="editsos" data-id="${x.id}">${ic('edit',15)}</button></div>`).join('')||'<p class="muted">還沒有</p>'}
-<p class="muted small">記得加上目的地的報警、救護電話，還有住宿的電話。</p></section>
 <section class="card"><h2>其他</h2><div class="btns"><button class="btn white" data-act="introtoggle">開場動畫：${LS.get('tp.intro','on')==='off'?'關':'開'}</button><button class="btn white danger" data-act="premove">從手機移除這趟</button></div>
 <p class="muted small">個人 QR 只同步至自己的帳號；共享照片、封面及行程會同步給同行人員。<br>旅行手帳 ${APP_VERSION}</p></section>`;
 }
@@ -1389,13 +1399,15 @@ document.addEventListener('click',e=>{
   if(t.dataset.tab){t.blur();go(t.dataset.tab);return}
   const a=t.dataset.act,id=t.dataset.id,s=id?trip.spots[id]:null;
   switch(a){
+    case 'catwalk':catWalk();break;
+    case 'filtertrips':filterTrips();break;
+    case 'savefiltertrips':if(document.querySelectorAll('[data-trip-filter]:checked').length>3){toast('首頁最多顯示 3 趟旅行');break}LS.set('tp.homeHidden',Array.from(document.querySelectorAll('[data-trip-filter]')).filter(x=>!x.checked).map(x=>x.dataset.tripFilter));closeSheet();renderHome();break;
     case 'toggle':openSpot=openSpot===id?null:id;renderSpots();break;
     case 'openspot':openSpot=id;dayFilter='all';go('spots',()=>setTimeout(()=>{const el=$('#sp-'+id);el&&el.scrollIntoView({behavior:'smooth',block:'center'})},60));break;
     case 'day':dayFilter=t.dataset.day;renderSpots();break;
     case 'savename':{const n=$('#myName').value.trim();if(!n||Array.from(n).length>14){toast('名稱須為1～14字');break}saveAccountName(n).then(()=>{toast('名稱已儲存');renderSettings();renderMembersBar()}).catch(e=>toast('名稱同步失敗：'+(e.code||e.message)));break}
     case 'logout':if(confirm('登出 Google 帳號？本機快取保留在此帳號的專屬空間。'))logoutAccount();break;
     case 'syncaccount':syncAccountNow();break;
-    case 'migratelegacy':showLegacyMigration();break;
     case 'unhideall':LS.set('tp.hidden',[]);syncAccountNow();break;
     case 'membersedit':editMembers();break;
     case 'claimcreator':claimCreator();break;
