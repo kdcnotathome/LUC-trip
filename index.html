@@ -349,7 +349,7 @@ textarea.code{height:180px;font-size:12px;font-family:ui-monospace,monospace}
 
 <script>
 'use strict';
-const APP_VERSION='V1.0';
+const APP_VERSION='V1.1';
 
 /* ==========================================================
    雲端共同編輯（Firebase）設定
@@ -541,7 +541,7 @@ function cloudInit(){
     const fs=await import(`https://www.gstatic.com/firebasejs/${FB_VER}/firebase-firestore.js`);
     const app=appM.initializeApp(FIREBASE_CONFIG);
     let db;try{db=fs.initializeFirestore(app,{localCache:fs.persistentLocalCache()})}catch(e){db=fs.getFirestore(app)}
-    FB={db,doc:fs.doc,getDoc:fs.getDoc,setDoc:fs.setDoc,updateDoc:fs.updateDoc,onSnapshot:fs.onSnapshot,deleteField:fs.deleteField};
+    FB={db,doc:fs.doc,getDoc:fs.getDoc,setDoc:fs.setDoc,updateDoc:fs.updateDoc,onSnapshot:fs.onSnapshot,deleteField:fs.deleteField,collection:fs.collection,deleteDoc:fs.deleteDoc,Bytes:fs.Bytes};
     return FB;
   }catch(e){console.warn(e);fbLoading=null;return null}})();
   return fbLoading;
@@ -554,6 +554,7 @@ async function cloudPush(id,ch){
   fb.updateDoc(fb.doc(fb.db,'trips',id),u).catch(e=>{console.warn(e);toast('同步失敗：'+(e.code||'稍後再試'))});
 }
 async function watchCurrent(){
+  watchQR();
   if(unsub){unsub();unsub=null}
   if(!trip.cloud||!FIREBASE_CONFIG)return;
   const fb=await cloudInit();if(!fb)return;
@@ -1078,28 +1079,82 @@ function startGPS(){
 }
 function stopGPS(){if(watchId!==null){navigator.geolocation.clearWatch(watchId);watchId=null}}
 
-/* ========== QR 收藏（每趟各自分開，只存在自己手機） ========== */
-let qrList=[],qrURLs=[];
+/* ========== QR 收藏：個人本機／行程共享 ========== */
+let qrList=[],qrURLs=[],qrUnsub=null,qrWatchToken=0,qrRenderToken=0,qrQueue=Promise.resolve();
+const QR_SCOPE={k:'scope',label:'共享方式',type:'select',opts:[['private','個人專用（僅本機）'],['shared','行程共享（持有專案碼者可查看）']]};
+const QR_CACHE=makeStore('trip-qr-shared','items');
+function watchQR(){
+  const token=++qrWatchToken,pid=trip.id;
+  if(qrUnsub){qrUnsub();qrUnsub=null}
+  if(!trip.cloud)return;
+  cloudInit().then(fb=>{
+    if(!fb||token!==qrWatchToken)return;
+    qrUnsub=fb.onSnapshot(fb.collection(fb.db,'trips',pid,'qr'),{includeMetadataChanges:true},snap=>{
+      qrQueue=qrQueue.catch(()=>{}).then(async()=>{
+        if(token!==qrWatchToken)return;
+        const ids=new Set();
+        for(const d of snap.docs){const q=d.data();if(!q.image||!q.image.toUint8Array)continue;ids.add(d.id);
+          await QR_CACHE.put({id:pid+':'+d.id,remoteId:d.id,pid,scope:'shared',created:q.created,title:q.title,tag:q.tag,note:q.note,blob:new Blob([q.image.toUint8Array()],{type:q.mime||'image/png'})});}
+        if(!snap.metadata.fromCache&&!snap.metadata.hasPendingWrites){for(const q of await QR_CACHE.all())if(q.pid===pid&&!ids.has(q.remoteId))await QR_CACHE.del(q.id)}
+        if(token===qrWatchToken&&curTab==='qr')renderQR();
+      }).catch(e=>{console.warn(e);toast('QR 快取更新失敗')});
+    },e=>{console.warn(e);toast('共享 QR 無法同步：'+(e.code||'請稍後再試'))});
+  });
+}
+async function qrRemote(q,remove=false){
+  if(!navigator.onLine)throw Error('共享 QR 需連網');
+  const p=q.pid===trip.id?trip:loadProject(q.pid);
+  if(!p||!p.cloud)throw Error('請先邀請朋友，啟用行程共享');
+  const fb=await cloudInit();if(!fb)throw Error('雲端連不上');
+  const ref=fb.doc(fb.db,'trips',q.pid,'qr',q.remoteId||q.id);
+  if(remove)return fb.deleteDoc(ref);
+  if(q.blob.size>900000)throw Error('共享圖片須小於 900 KB，請裁切截圖後重試');
+  return fb.setDoc(ref,{title:q.title,tag:q.tag||'',note:q.note||'',created:q.created,mime:q.blob.type,image:fb.Bytes.fromUint8Array(new Uint8Array(await q.blob.arrayBuffer()))});
+}
+async function saveQR(q,v){
+  try{
+    const scope=v.scope||q.scope||'private',next={...q,...v,scope};
+    if(q.scope==='shared'){
+      await qrRemote(next); // 共享票券只可修改內容，不轉為私人
+    }else if(scope==='shared'){
+      if(!confirm('共享後，持有此行程專案碼的人可能查看、修改及刪除票券。確定共享？'))return;
+      await qrRemote(next);await DB.del(q.id);
+    }else await DB.put(next);
+    if(trip.id===q.pid&&curTab==='qr')renderQR();toast('收好了！');
+  }catch(e){console.warn(e);toast('儲存失敗：'+(e.code||e.message||'請重試'));}
+}
+async function deleteQR(q){
+  try{if(q.scope==='shared'){await qrRemote(q,true);await QR_CACHE.del(q.id)}else await DB.del(q.id);
+    closeViewer();if(trip.id===q.pid&&curTab==='qr')renderQR();toast('刪掉了');
+  }catch(e){toast('刪除失敗：'+(e.code||e.message||'請重試'))}
+}
 async function renderQR(){
-  try{qrList=(await DB.all()||[]).filter(q=>q.pid===trip.id)}catch(e){qrList=[]}
-  qrURLs.forEach(u=>URL.revokeObjectURL(u));qrURLs=[];
+  const token=++qrRenderToken,pid=trip.id;let rows=[];
+  try{rows=(await DB.all()||[]).filter(q=>q.pid===pid).map(q=>({...q,scope:'private'}));if(trip.cloud)rows.push(...(await QR_CACHE.all()).filter(q=>q.pid===pid))}catch(e){console.warn(e)}
+  if(token!==qrRenderToken||trip.id!==pid)return;
+  qrList=rows;qrURLs.forEach(u=>URL.revokeObjectURL(u));qrURLs=[];
   qrList.sort((a,b)=>a.created-b.created);
   const tagColor={入境:'red',交通:'sky',門票:'butter',訂位:'pink',網路:'matcha',其他:'cream'};
   $('#page-qr').innerHTML=`<div class="pagehead"><h1>QR 收藏</h1><button class="btn" data-act="qradd">${ic('plus',18)}加入</button></div>
-<p class="muted">入境 QR、車票、門票、eSIM、訂位截圖都丟進來。存在這支手機裡，沒網路也打得開。</p>
-${qrList.length?`<div class="qrgrid">${qrList.map(q=>{const u=URL.createObjectURL(q.blob);qrURLs.push(u);return `<button class="qrcard" data-act="qropen" data-id="${q.id}"><img src="${u}" alt=""><b>${esc(q.title)}</b>${q.tag?`<span class="tag c-${tagColor[q.tag]||'cream'}">${esc(q.tag)}</span>`:''}</button>`}).join('')}</div>`
-:`<div class="card empty-state">${ic('qr',40)}<p>還空空的<br>按右上「加入」選一張截圖</p></div>`}`;
+<p class="muted">可選個人專用或行程共享。已下載的票券可離線查看。${trip.cloud?'共享票券的新增、編輯及刪除需連網。':'請先邀請朋友啟用行程共享。'}</p>
+${qrList.length?`<div class="qrgrid">${qrList.map(q=>{const u=URL.createObjectURL(q.blob);qrURLs.push(u);return `<button class="qrcard" data-act="qropen" data-id="${esc(q.id)}"><img src="${u}" alt=""><b>${esc(q.title)}</b><span class="tag c-${q.scope==='shared'?'matcha':'cream'}">${q.scope==='shared'?'行程共享':'個人專用'}</span>${q.tag?`<span class="tag c-${tagColor[q.tag]||'cream'}">${esc(q.tag)}</span>`:''}</button>`}).join('')}</div>`:`<div class="card empty-state">${ic('qr',40)}<p>還空空的<br>按右上「加入」選一張截圖</p></div>`}`;
 }
 $('#qrfile').onchange=async e=>{
-  const f=e.target.files[0];e.target.value='';if(!f)return;
-  const blob=new Blob([await f.arrayBuffer()],{type:f.type||'image/png'});
-  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(err){}
-  openForm({title:'加入 QR／截圖',fields:QRF,values:{tag:'入境'},onSave:async v=>{try{await DB.put({id:uid(),pid:trip.id,created:Date.now(),blob,...v});renderQR();toast('收好了！')}catch(err){toast('存不進去，手機空間可能不夠')}}});
+  const f=e.target.files[0],pid=trip.id;e.target.value='';if(!f)return;
+  if(!['image/png','image/jpeg','image/webp','image/gif'].includes(f.type))return toast('請選 PNG、JPEG、WebP 或 GIF 圖片');
+  const blob=new Blob([await f.arrayBuffer()],{type:f.type});
+  try{navigator.storage?.persist?.().catch(()=>{})}catch(err){}
+  openForm({title:'加入 QR／截圖',fields:[...QRF,QR_SCOPE],values:{tag:'入境',scope:'private'},onSave:async v=>{
+    const q={id:crypto.randomUUID(),pid,created:Date.now(),blob,...v,scope:'private'};
+    try{await DB.put(q)}catch(e){return toast('本機儲存失敗')}
+    await saveQR(q,v);if(trip.id===pid&&curTab==='qr')renderQR();
+  }});
 };
+function editQR(q){if(!q)return;closeViewer();openForm({title:'編輯 QR',fields:q.scope==='shared'?QRF:[...QRF,QR_SCOPE],values:q,onSave:v=>saveQR(q,v),onDelete:()=>deleteQR(q)});}
 function openQR(id){
-  const q=qrList.find(x=>x.id===id);if(!q)return;const u=URL.createObjectURL(q.blob);
-  showViewer(`<div class="v-qr"><img src="${u}" alt=""><h2>${esc(q.title)}</h2>${q.note?`<p>${esc(q.note)}</p>`:''}<p class="muted small">掃不到的話，把螢幕亮度調到最亮</p></div>
-<div class="btns center"><button class="btn white" data-act="qredit" data-id="${q.id}">${ic('edit',16)}編輯</button><button class="btn white danger" data-act="qrdel" data-id="${q.id}">${ic('trash',16)}刪除</button><button class="btn red" data-act="closeview">關閉</button></div>`,u);
+  const q=qrList.find(x=>x.id===id);if(!q||q.pid!==trip.id)return;const u=URL.createObjectURL(q.blob);
+  showViewer(`<div class="v-qr"><img src="${u}" alt=""><h2>${esc(q.title)}</h2><p>${q.scope==='shared'?'行程共享':'個人專用'}</p>${q.note?`<p>${esc(q.note)}</p>`:''}<p class="muted small">掃不到的話，把螢幕亮度調到最亮</p></div>
+<div class="btns center"><button class="btn white" data-act="qredit" data-id="${esc(q.id)}">${ic('edit',16)}編輯</button><button class="btn white danger" data-act="qrdel" data-id="${esc(q.id)}">${ic('trash',16)}刪除</button><button class="btn red" data-act="closeview">關閉</button></div>`,u);
 }
 
 /* ========== 設定 ========== */
@@ -1138,7 +1193,7 @@ ${ordered(trip.sos).map(x=>`<div class="lrow"><span class="t">${esc(x.name)} <sm
 <div class="btns"><button class="btn white" data-act="export">${ic('copy',16)}複製行程碼</button><button class="btn white" data-act="import">貼上行程碼</button></div>
 <div class="btns"><button class="btn small white" data-act="exportfile">下載行程檔</button><button class="btn small white" data-act="importfile">讀取行程檔</button></div></section>
 <section class="card"><h2>其他</h2><div class="btns"><button class="btn white" data-act="introtoggle">開場動畫：${LS.get('tp.intro','on')==='off'?'關':'開'}</button><button class="btn white danger" data-act="premove">從手機移除這趟</button></div>
-<p class="muted small">QR 收藏和拍立得照片只存在自己手機，不會分享出去。<br>旅行手帳 ${APP_VERSION}</p></section>`;
+<p class="muted small">QR 收藏可選擇個人專用或行程共享；拍立得照片仍只存在自己手機。<br>旅行手帳 ${APP_VERSION}</p></section>`;
 }
 function editLink(l){const isNew=!l;openForm({title:isNew?'新增連結':'編輯連結',fields:[{k:'title',label:'名稱',req:1},{k:'url',label:'網址',type:'url',ph:'https://…'},{k:'note',label:'小字說明'},{k:'color',label:'顏色',type:'select',opts:COLORS}],values:l||{color:'butter'},
   onSave:v=>{const o={...(l||{id:uid(),o:Date.now()}),...v};commit({['links.'+o.id]:o});rerender()},
@@ -1203,8 +1258,8 @@ document.addEventListener('click',e=>{
     case 'here':{const inp=t.closest('.coordrow').querySelector('input');if(!('geolocation' in navigator)){toast('這個瀏覽器不能定位');break}toast('定位中…');navigator.geolocation.getCurrentPosition(p=>{inp.value=`${p.coords.latitude.toFixed(6)}, ${p.coords.longitude.toFixed(6)}`;toast('填好目前位置了')},err=>toast(err.code===1?'要允許「位置」權限':'抓不到位置，等一下再試'),{enableHighAccuracy:true,timeout:20000});break}
     case 'qradd':$('#qrfile').click();break;
     case 'qropen':openQR(id);break;
-    case 'qredit':{const q=qrList.find(x=>x.id===id);closeViewer();if(q)openForm({title:'編輯',fields:QRF,values:q,onSave:async v=>{await DB.put({...q,...v});renderQR()},onDelete:async()=>{await DB.del(q.id);renderQR()}});break}
-    case 'qrdel':if(confirm('刪掉這張？'))DB.del(id).then(()=>{closeViewer();renderQR();toast('刪掉了')});break;
+    case 'qredit':editQR(qrList.find(x=>x.id===id&&x.pid===trip.id));break;
+    case 'qrdel':{const q=qrList.find(x=>x.id===id&&x.pid===trip.id);if(q&&confirm(q.scope==='shared'?'確定刪除所有成員的這張共享票券？':'刪掉這張？'))deleteQR(q);break}
     case 'closeview':closeViewer();break;
     case 'closesheet':closeSheet();break;
     case 'export':exportCode();break;

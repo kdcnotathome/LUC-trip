@@ -1,5 +1,5 @@
-// 旅行手帳 V1.0
-const APP = 'trip-app-V1.0';   // 之後改版：這裡和 index.html 的 APP_VERSION 一起改
+// 旅行手帳 V1.1
+const APP = 'trip-app-V1.1';   // 之後改版：這裡和 index.html 的 APP_VERSION 一起改
 const LIBS = 'trip-libs';      // 字型、雲端程式、QR 產生器
 
 self.addEventListener('install', e => {
