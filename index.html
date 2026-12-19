@@ -1348,7 +1348,7 @@ function renderSettings(){
   const sw=!!(navigator.serviceWorker&&navigator.serviceWorker.controller),w=wxData(),mode=netMode();
   
   $('#page-set').innerHTML=`<div class="pagehead"><h1>設定</h1></div>
-<section class="card tape"><h2>我的帳號</h2><p class="acct-mail"><b>${esc(LS.get('tp.myname',''))}</b><br><small class="muted">${esc(accountUser?.email||'Google 帳號')}</small></p><p class="small muted">${navigator.onLine?'Google 已登入・雲端同步已啟用':'離線・顯示已下載資料'}　我的旅行：${allProjects().filter(p=>!p.blank).length} 趟</p><label class="fld"><span>顯示名稱（14 字以內）</span><input id="myName" value="${esc(LS.get('tp.myname',''))}" placeholder="輸入名稱（最多14字）"></label><div class="btns"><button class="btn" data-act="savename">確定</button><button class="btn white" data-act="syncaccount">同步旅行</button><button class="btn white" data-act="logout">登出</button></div>${LS.get('tp.hidden',[]).length?'<button class="btn white" data-act="unhideall">恢復本機隱藏的旅行</button>':''}</section>
+<section class="card tape"><h2>我的帳號</h2><label class="fld"><span>顯示名稱</span><input id="myName" value="${esc(LS.get('tp.myname',''))}" placeholder="輸入名稱"></label><p class="acct-mail small muted">${esc(accountUser?.email||'Google 帳號')}</p><div class="btns"><button class="btn" data-act="savename">確定</button><button class="btn white" data-act="syncaccount">同步旅行</button><button class="btn white" data-act="logout">登出</button></div></section>
 <section class="card"><h2>加入朋友的旅行</h2><p class="small">掃描邀請 QR 並登入 Google 帳號加入一次即可，其他裝置會自動同步。也可貼上邀請連結。</p>
 <div class="btns"><button class="btn" data-act="joincode">貼上邀請連結／專案碼</button></div></section>
 <section class="card"><h2>網路模式</h2>
