@@ -1101,6 +1101,35 @@ function watchQR(){
     },e=>{console.warn(e);toast('共享 QR 無法同步：'+(e.code||'請稍後再試'))});
   });
 }
+// Compress only the cloud copy; small images retain their original pixels.
+async function compressSharedQR(blob){
+  const limit=700000;
+  if(blob.size<=limit)return blob;
+  const url=URL.createObjectURL(blob);
+  try{
+    const img=new Image();
+    await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(Error('無法讀取圖片，請改用 PNG 或 JPEG'));img.src=url});
+    const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+    if(!ctx)throw Error('此裝置無法壓縮圖片');
+    const encode=(type,quality)=>new Promise(resolve=>canvas.toBlob(resolve,type,quality));
+    const longest=Math.max(img.naturalWidth,img.naturalHeight);
+    for(const edge of [1600,1400,1200,1000,800]){
+      const scale=Math.min(1,edge/longest);
+      canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));
+      canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
+      ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
+      ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+      ctx.drawImage(img,0,0,canvas.width,canvas.height);
+      const png=await encode('image/png');
+      if(png&&png.size<=limit)return png;
+      for(const quality of [0.95,0.88,0.80]){
+        const jpg=await encode('image/jpeg',quality);
+        if(jpg&&jpg.size<=limit)return jpg;
+      }
+    }
+    throw Error('圖片自動壓縮後仍過大，請選擇較小的圖片');
+  }finally{URL.revokeObjectURL(url)}
+}
 async function qrRemote(q,remove=false){
   if(!navigator.onLine)throw Error('共享 QR 需連網');
   const p=q.pid===trip.id?trip:loadProject(q.pid);
@@ -1108,8 +1137,10 @@ async function qrRemote(q,remove=false){
   const fb=await cloudInit();if(!fb)throw Error('雲端連不上');
   const ref=fb.doc(fb.db,'trips',q.pid,'qr',q.remoteId||q.id);
   if(remove)return fb.deleteDoc(ref);
-  if(q.blob.size>900000)throw Error('共享圖片須小於 900 KB，請裁切截圖後重試');
-  return fb.setDoc(ref,{title:q.title,tag:q.tag||'',note:q.note||'',created:q.created,mime:q.blob.type,image:fb.Bytes.fromUint8Array(new Uint8Array(await q.blob.arrayBuffer()))});
+  if(q.blob.size>700000)toast('正在自動壓縮 QR 圖片…');
+  const image=await compressSharedQR(q.blob);
+  toast('正在上傳共享 QR…');
+  return fb.setDoc(ref,{title:q.title,tag:q.tag||'',note:q.note||'',created:q.created,mime:image.type,image:fb.Bytes.fromUint8Array(new Uint8Array(await image.arrayBuffer()))});
 }
 async function saveQR(q,v){
   try{
