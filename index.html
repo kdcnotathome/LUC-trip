@@ -9,6 +9,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="旅行手帳">
 <title>旅行手帳</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Huninn&display=swap" rel="stylesheet">
 <style>
@@ -478,7 +481,7 @@ const KINDS=[['spot','景點','matcha'],['food','美食','red'],['stay','住宿'
 const kindOf=k=>KINDS.find(x=>x[0]===k)||KINDS[5];
 const COLORS=[['red','番茄紅'],['butter','奶油黃'],['matcha','抹茶綠'],['sky','天空藍'],['pink','櫻花粉'],['cream','牛奶白']];
 const QRTAGS=['入境','交通','門票','訂位','網路','其他'].map(x=>[x,x]);
-const QRF=[{k:'title',label:'名稱',req:1,ph:'例：入境 QR、門票'},{k:'tag',label:'分類',type:'select',opts:QRTAGS},{k:'note',label:'備註',type:'textarea',ph:'例：小美的、第二天用'}];
+const QRF=[{k:'title',label:'名稱 *',req:1,ph:'例：入境 QR、門票'},{k:'tag',label:'分類 *',req:1,type:'select',opts:QRTAGS},{k:'note',label:'備註（選填）',type:'textarea',ph:'例：小美的、第二天用'}];
 const SKY={sun:'#9FD0F2',partly:'#B5D5EE',cloud:'#C9CED6',rain:'#93A6BA',snow:'#DCE4EC',storm:'#727E90'};
 
 /* ========== 資料：每一趟旅行就是一個專案 ========== */
@@ -1081,7 +1084,7 @@ function stopGPS(){if(watchId!==null){navigator.geolocation.clearWatch(watchId);
 
 /* ========== QR 收藏：個人本機／行程共享 ========== */
 let qrList=[],qrURLs=[],qrUnsub=null,qrWatchToken=0,qrRenderToken=0,qrQueue=Promise.resolve();
-const QR_SCOPE={k:'scope',label:'共享方式',type:'select',opts:[['private','個人專用（僅本機）'],['shared','行程共享（持有專案碼者可查看）']]};
+const QR_SCOPE={k:'scope',label:'共享方式 *',req:1,type:'select',opts:[['private','個人用（不共享）'],['shared','共享照片（限同行程）']]};
 const QR_CACHE=makeStore('trip-qr-shared','items');
 function watchQR(){
   const token=++qrWatchToken,pid=trip.id;
@@ -1168,14 +1171,14 @@ async function renderQR(){
   const tagColor={入境:'red',交通:'sky',門票:'butter',訂位:'pink',網路:'matcha',其他:'cream'};
   $('#page-qr').innerHTML=`<div class="pagehead"><h1>QR 收藏</h1><button class="btn" data-act="qradd">${ic('plus',18)}加入</button></div>
 <p class="muted">可選個人專用或行程共享。已下載的票券可離線查看。${trip.cloud?'共享票券的新增、編輯及刪除需連網。':'請先邀請朋友啟用行程共享。'}</p>
-${qrList.length?`<div class="qrgrid">${qrList.map(q=>{const u=URL.createObjectURL(q.blob);qrURLs.push(u);return `<button class="qrcard" data-act="qropen" data-id="${esc(q.id)}"><img src="${u}" alt=""><b>${esc(q.title)}</b><span class="tag c-${q.scope==='shared'?'matcha':'cream'}">${q.scope==='shared'?'行程共享':'個人專用'}</span>${q.tag?`<span class="tag c-${tagColor[q.tag]||'cream'}">${esc(q.tag)}</span>`:''}</button>`}).join('')}</div>`:`<div class="card empty-state">${ic('qr',40)}<p>還空空的<br>按右上「加入」選一張截圖</p></div>`}`;
+${qrList.length?`<div class="qrgrid">${qrList.map(q=>{const u=URL.createObjectURL(q.blob);qrURLs.push(u);return `<button class="qrcard" data-act="qropen" data-id="${esc(q.id)}"><img src="${u}" alt=""><b>${esc(q.title)}</b><span class="tag c-${q.scope==='shared'?'matcha':'cream'}">${q.scope==='shared'?'共享照片':'個人用'}</span>${q.tag?`<span class="tag c-${tagColor[q.tag]||'cream'}">${esc(q.tag)}</span>`:''}</button>`}).join('')}</div>`:`<div class="card empty-state">${ic('qr',40)}<p>還空空的<br>按右上「加入」選一張截圖</p></div>`}`;
 }
 $('#qrfile').onchange=async e=>{
   const f=e.target.files[0],pid=trip.id;e.target.value='';if(!f)return;
   if(!['image/png','image/jpeg','image/webp','image/gif'].includes(f.type))return toast('請選 PNG、JPEG、WebP 或 GIF 圖片');
   const blob=new Blob([await f.arrayBuffer()],{type:f.type});
   try{navigator.storage?.persist?.().catch(()=>{})}catch(err){}
-  openForm({title:'加入 QR／截圖',fields:[...QRF,QR_SCOPE],values:{tag:'入境',scope:'private'},onSave:async v=>{
+  openForm({title:'加入 QR／截圖（*必填）',fields:[...QRF,QR_SCOPE],values:{tag:'入境',scope:'private'},onSave:async v=>{
     const q={id:crypto.randomUUID(),pid,created:Date.now(),blob,...v,scope:'private'};
     try{await DB.put(q)}catch(e){return toast('本機儲存失敗')}
     await saveQR(q,v);if(trip.id===pid&&curTab==='qr')renderQR();
@@ -1184,7 +1187,7 @@ $('#qrfile').onchange=async e=>{
 function editQR(q){if(!q)return;closeViewer();openForm({title:'編輯 QR',fields:q.scope==='shared'?QRF:[...QRF,QR_SCOPE],values:q,onSave:v=>saveQR(q,v),onDelete:()=>deleteQR(q)});}
 function openQR(id){
   const q=qrList.find(x=>x.id===id);if(!q||q.pid!==trip.id)return;const u=URL.createObjectURL(q.blob);
-  showViewer(`<div class="v-qr"><img src="${u}" alt=""><h2>${esc(q.title)}</h2><p>${q.scope==='shared'?'行程共享':'個人專用'}</p>${q.note?`<p>${esc(q.note)}</p>`:''}<p class="muted small">掃不到的話，把螢幕亮度調到最亮</p></div>
+  showViewer(`<div class="v-qr"><img src="${u}" alt=""><h2>${esc(q.title)}</h2><p>${q.scope==='shared'?'共享照片':'個人用'}</p>${q.note?`<p>${esc(q.note)}</p>`:''}<p class="muted small">掃不到的話，把螢幕亮度調到最亮</p></div>
 <div class="btns center"><button class="btn white" data-act="qredit" data-id="${esc(q.id)}">${ic('edit',16)}編輯</button><button class="btn white danger" data-act="qrdel" data-id="${esc(q.id)}">${ic('trash',16)}刪除</button><button class="btn red" data-act="closeview">關閉</button></div>`,u);
 }
 
@@ -1316,7 +1319,18 @@ playIntro();
 scheduleCat(true);
 watchCurrent();
 if(JOIN)setTimeout(()=>joinProject(JOIN,true),800);
-if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){
+  navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{
+    const check=()=>{if(navigator.onLine)reg.update().catch(()=>{})};
+    check(); window.addEventListener('pageshow',check); window.addEventListener('online',check);
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
+    let previous=navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange',()=>{
+      if(previous)toast('新版已就緒，下次開啟將自動更新');
+      previous=navigator.serviceWorker.controller;
+    });
+  }).catch(()=>{});
+}
 </script>
 </body>
 </html>

@@ -1,9 +1,9 @@
 // 旅行手帳 V1.1
-const APP = 'trip-app-V1.1-qrfix2';   // 內部快取識別碼，顯示版本仍為 V1.1
+const APP = 'trip-app-V1.1-pwa3';   // 內部快取識別碼，顯示版本仍為 V1.1
 const LIBS = 'trip-libs';      // 字型、雲端程式、QR 產生器
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(APP).then(c => c.addAll(['./', './index.html'])).catch(() => {}));
+  e.waitUntil(caches.open(APP).then(c => c.addAll(['./', './index.html','./manifest.webmanifest','./icon-180.png','./icon-192.png','./icon-512.png'].map(u=>new Request(u,{cache:'reload'})))).catch(() => {}));
   self.skipWaiting();
 });
 
@@ -42,7 +42,10 @@ async function cacheFirst(req, name) {
 async function shell(e) {
   const c = await caches.open(APP);
   const hit = await c.match(e.request, { ignoreSearch: true });
-  const net = fetch(e.request).then(r => { if (r.ok) c.put(e.request, r.clone()); return r; }).catch(() => null);
+  const net = fetch(e.request,{cache:'no-cache'}).then(r => { if (r.ok) c.put(e.request, r.clone()); return r; }).catch(() => null);
+  if (e.request.mode === 'navigate' || new URL(e.request.url).pathname.endsWith('/index.html')) {
+    return (await net) || hit || (await c.match('./index.html')) || new Response('目前離線', {status:503});
+  }
   if (hit) { e.waitUntil(net); return hit; }
   return (await net) || new Response('目前離線，請先連網打開一次', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
 }
