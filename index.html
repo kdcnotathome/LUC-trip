@@ -343,10 +343,20 @@ body.with-members #page-spots{padding-bottom:calc(var(--nav) + 70px + env(safe-a
 @media(prefers-reduced-motion:reduce){.rest-cat .lg,.rest-cat .cat-tail{animation:none!important}}
 
 .garland-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.garland-head .edit{display:inline-flex;align-items:center;gap:3px}.empty-pola{height:151px;cursor:default;animation:none;transform:rotate(-2deg);pointer-events:none}.empty-pola:before{background:#d9b48a}.rest-cat .cat-breathe{transform-origin:50% 85%;transform-box:fill-box;animation:cat-breathe 3s ease-in-out infinite}.cat-dream{animation:cat-dream 3s ease-in-out infinite}.cat-eye{transform-box:fill-box;transform-origin:center;animation:cat-blink 4s infinite}.rest-cat.walking svg{animation:catbob .3s ease-in-out infinite alternate}@keyframes cat-breathe{50%{transform:scaleY(1.035)}}@keyframes cat-dream{0%,100%{opacity:.2;transform:translateY(2px)}50%{opacity:.85;transform:translateY(-3px)}}@keyframes cat-blink{0%,45%,50%,100%{transform:scaleY(1)}47%{transform:scaleY(.12)}}@media(prefers-reduced-motion:reduce){.rest-cat *, .rest-cat.walking svg{animation:none!important}} 
+
+/* 登入確認與登入介面分離，避免重新整理時閃現登入卡片 */
+#accountGate{box-sizing:border-box;overflow:auto;overscroll-behavior:contain;min-height:0;padding:20px;align-items:center;justify-items:center;align-content:center;}
+#accountGate[hidden]{display:none!important}
+#accountGate .auth-wait{display:none;text-align:center;width:min(100%,320px);color:#64503e}
+#accountGate[data-state="checking"] .account-panel{display:none}
+#accountGate[data-state="checking"] .auth-wait{display:block;opacity:0;animation:authWaitShow 1ms step-end 200ms forwards}
+@keyframes authWaitShow{to{opacity:1}}
+#accountGate .account-panel{box-sizing:border-box;max-height:100%;overflow:auto}
+#accountGate [hidden]{display:none!important}
 </style>
 </head>
 <body>
-<div id="accountGate"><div class="account-panel"><img src="./icon-192.png" alt="旅行手帳"><h1>旅行手帳</h1><p>使用 Google 帳號，讓旅行跟著你走。</p><p class="muted small" id="authStatus" role="status">正在確認登入狀態…</p><button class="btn red" id="googleLogin" disabled>使用 Google 登入</button><button class="btn white" id="authRetry" hidden>重新連線</button><p class="muted small">同一 Google 帳號可同步手機主畫面、網頁及電腦的旅行。首次登入需連網。</p><p class="muted small">V1.1</p></div></div>
+<div id="accountGate" data-state="checking"><div class="auth-wait" role="status" aria-live="polite"><div class="load-inner"><div class="load-track" aria-hidden="true"><div class="load-trail">··········</div><div class="load-bag"><svg width="65" height="85" viewBox="0 0 65 85"><path d="M25 32V9Q25 5 29 5H45Q49 5 49 9V32" fill="none" stroke="#49382e" stroke-width="4"/><rect x="13" y="27" width="42" height="44" rx="8" fill="#cf6048" stroke="#49382e" stroke-width="2.5"/><path d="M23 31V67M45 31V67" stroke="#f4d69b" stroke-width="5"/><circle cx="34" cy="48" r="8" fill="#fff3d8"/><path d="M34 42L36 47L41 48L36 50L34 55L32 50L27 48L32 47Z" fill="#829d69"/><circle cx="22" cy="74" r="5" fill="#49382e"/><circle cx="47" cy="74" r="5" fill="#49382e"/></svg></div></div><div>旅行手帳準備中...</div></div></div><div class="account-panel"><img src="./icon-192.png" alt="旅行手帳"><h1>旅行手帳</h1><p>使用 Google 帳號，讓旅行跟著你走。</p><p class="muted small" id="authStatus" role="status">正在確認登入狀態…</p><button class="btn red" id="googleLogin" disabled>使用 Google 登入</button><button class="btn white" id="authRetry" hidden>重新連線</button><p class="muted small">同一 Google 帳號可同步手機主畫面、網頁及電腦的旅行。首次登入需連網。</p><p class="muted small">V1.1</p></div></div>
 <div id="intro" class="intro" aria-hidden="true">
   <div class="i-sky"><span class="i-sun"></span><span class="i-cloud c1"></span><span class="i-cloud c2"></span></div>
   <div class="i-ground"></div>
@@ -790,7 +800,7 @@ let curTab='home',dayFilter='all',openSpot=null;
 function renderNav(){$('#nav').innerHTML=[['home','首頁','home'],['spots','行程','list'],['map','地圖','map'],['qr','QR','qr'],['set','設定','set']].map(([k,l,i])=>`<button type="button" data-tab="${k}" aria-current="false"><span class="nav-icon">${ic(i,22)}</span><span>${l}</span></button>`).join('')}
 let tabSeq=0, tabPending=false, tabTimer;
 function go(tab,after){
-  const seq=++tabSeq;curTab=tab;tabPending=true;clearTimeout(tabTimer);
+  const seq=++tabSeq;curTab=tab;tabPending=true;clearTimeout(tabTimer);if(accountReady){try{sessionStorage.setItem("luc.tab."+memberId,tab)}catch(e){}}
   const loader=$('#tabLoading'),page=$('#page-'+tab);
   $$('.page').forEach(p=>p.classList.remove('on'));
   $$('#nav button').forEach(b=>{const active=b.dataset.tab===tab;b.classList.toggle('on',active);b.setAttribute('aria-current',active?'page':'false')});
@@ -804,7 +814,7 @@ function go(tab,after){
     try{
       if(tab==='home')renderHome();else if(tab==='spots')renderSpots();else if(tab==='qr')await renderQR();else if(tab==='set')renderSettings();else if(tab==='map')mapShow();
     }catch(e){console.warn(e);toast('頁面讀取失敗，請重新選擇分頁');}
-    finally{if(seq===tabSeq){clearTimeout(tabTimer);tabPending=false;loader.classList.remove('on','show');page.classList.add('on');after&&after();}}
+    finally{if(seq===tabSeq){clearTimeout(tabTimer);tabPending=false;loader.classList.remove('on','show');page.classList.add('on');if(accountReady&&$('#accountGate').dataset.state==='checking')finishAuthCheck();after&&after();}}
   },0));
 }
 function rerender(){renderMembersBar();if(tabPending)return;if(curTab==='home')renderHome();else if(curTab==='spots')renderSpots();else if(curTab==='set')renderSettings();else if(curTab==='map'){renderMapFrame();mapInfo()}}
@@ -1538,14 +1548,29 @@ async function bootAccount(user){
   if(!LS.get('tp.myname',''))LS.set('tp.myname',defaultAccountName(user));
   plist=LS.get('tp.list',[]).filter(id=>!!loadProject(id));LS.set('tp.list',plist);
   trip=loadProject(LS.get('tp.cur',''))||(plist[0]&&loadProject(plist[0]))||newProject();LS.set('tp.cur',trip.id);
-  accountReady=true;$('#accountGate').hidden=true;renderNav();go('home');playIntro();scheduleCat(true);watchCurrent();watchProfile();watchAccountTrips();
+  accountReady=true;renderNav();
+  let initialTab='home',restoring=false;try{const saved=sessionStorage.getItem('luc.tab.'+memberId);if(['home','spots','map','qr','set'].includes(saved)){initialTab=saved;restoring=true}}catch(e){}
+  if(JOIN)initialTab='home';
+  if(restoring||initialTab!=='home'){$('#intro')?.remove();wallIn()}
+  go(initialTab,()=>{finishAuthCheck();if(!restoring&&initialTab==='home')playIntro()});
+  scheduleCat(true);watchCurrent();watchProfile();watchAccountTrips();
   if(JOIN)joinProject(JOIN,true);if(navigator.onLine)syncAccountNow();
   window.addEventListener('online',()=>syncAccountNow());document.addEventListener('visibilitychange',()=>{if(!document.hidden&&navigator.onLine)syncAccountNow()});
 }
+let authCheckTimer;
+function finishAuthCheck(){clearTimeout(authCheckTimer);$('#accountGate').hidden=true;}
+function showAuthPanel(message, retry=false, login=false){clearTimeout(authCheckTimer);const gate=$('#accountGate');gate.hidden=false;gate.dataset.state='panel';authStatus(message);$('#authRetry').hidden=!retry;$('#googleLogin').disabled=!login;}
 async function startAuth(){
-  const fb=await cloudInit();if(!fb){authStatus('無法連線至登入服務。首次登入需要網路。');$('#authRetry').hidden=false;return}
-  $('#googleLogin').onclick=()=>{const provider=new fb.authM.GoogleAuthProvider();provider.setCustomParameters({prompt:'select_account'});$('#googleLogin').disabled=true;authStatus('正在開啟 Google 登入…');fb.authM.signInWithPopup(fb.auth,provider).catch(e=>{authStatus('登入未完成：'+(e.code||e.message)+'。若主畫面無法登入，請允許彈出視窗後重試。');$('#googleLogin').disabled=false;$('#authRetry').hidden=false})};
-  fb.authM.onAuthStateChanged(fb.auth,user=>{if(accountReady){if(!user||user.uid!==memberId){$('#accountGate').hidden=false;location.reload()}return}if(user){if(booting)return;booting=true;authStatus('載入我的旅行…');bootAccount(user).catch(e=>{console.warn(e);$('#accountGate').hidden=false;authStatus('無法載入帳號資料：'+(e.code||e.message));$('#authRetry').hidden=false})}else{authStatus('請登入 Google 帳號');$('#googleLogin').disabled=false}},e=>{authStatus('登入服務錯誤：'+(e.code||e.message));$('#authRetry').hidden=false});
+  authCheckTimer=setTimeout(()=>{if(!accountReady)showAuthPanel('登入狀態確認時間較長，請確認網路後重新連線。',true,false)},15000);
+  try{
+    const fb=await cloudInit();if(!fb){showAuthPanel('無法連線至登入服務。首次登入需要網路。',true,false);return}
+    $('#googleLogin').onclick=()=>{const provider=new fb.authM.GoogleAuthProvider();provider.setCustomParameters({prompt:'select_account'});$('#googleLogin').disabled=true;authStatus('正在開啟 Google 登入…');fb.authM.signInWithPopup(fb.auth,provider).catch(e=>showAuthPanel('登入未完成：'+(e.code||e.message)+'。若主畫面無法登入，請允許彈出視窗後重試。',true,true))};
+    fb.authM.onAuthStateChanged(fb.auth,user=>{
+      if(accountReady){if(!user||user.uid!==memberId){$('#accountGate').dataset.state='checking';$('#accountGate').hidden=false;location.reload()}return}
+      if(user){if(booting)return;booting=true;$('#accountGate').dataset.state='checking';bootAccount(user).catch(e=>{console.warn(e);showAuthPanel('無法載入帳號資料：'+(e.code||e.message),true,false)})}
+      else showAuthPanel('請登入 Google 帳號',false,true);
+    },e=>showAuthPanel('登入服務錯誤：'+(e.code||e.message),true,false));
+  }catch(e){showAuthPanel('無法確認登入狀態：'+(e.code||e.message),true,false)}
 }
 $('#authRetry').onclick=()=>location.reload();startAuth();
 
