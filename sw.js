@@ -1,9 +1,11 @@
 // 旅行手帳 V1.1
-const APP = 'trip-app-V1.1-loading1';   // 內部快取識別碼，顯示版本仍為 V1.1
+const APP = 'trip-app-V1.1-google-account-1';   // 內部快取識別碼，顯示版本仍為 V1.1
 const LIBS = 'trip-libs';      // 字型、雲端程式、QR 產生器
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(APP).then(c => c.addAll(['./', './index.html','./manifest.webmanifest','./icon-180.png','./icon-192.png','./icon-512.png'].map(u=>new Request(u,{cache:'reload'})))).catch(() => {}));
+  // 快取登入所需的 SDK，讓已登入過的使用者在離線時有機會恢復本機資料。
+  e.waitUntil(caches.open(LIBS).then(c=>Promise.allSettled(['firebase-app.js','firebase-auth.js','firebase-firestore.js'].map(async f=>{const u='https://www.gstatic.com/firebasejs/10.12.2/'+f;if(!(await c.match(u))){const r=await fetch(u);if(r.ok)await c.put(u,r)}}))).catch(()=>{}));
   self.skipWaiting();
 });
 
