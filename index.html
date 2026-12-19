@@ -300,6 +300,20 @@ textarea.code{height:180px;font-size:12px;font-family:ui-monospace,monospace}
 .v-driver .addr{font-size:22px;margin:0 0 18px}
 .toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translate(-50%,-160%);z-index:120;background:var(--ink);color:var(--paper);padding:8px 16px;border-radius:999px;font-size:15px;transition:transform .25s;max-width:90vw;text-align:center}
 .toast.on{transform:translate(-50%,0)}
+
+#nav button:focus:not(:focus-visible){outline:none}#nav button{-webkit-tap-highlight-color:transparent}
+.pola:not(.add){background:var(--pcolor,#fff)}.pola-cap .date-line{font-size:8px;white-space:nowrap;letter-spacing:0}.pola.big .pola-cap .date-line{font-size:clamp(11px,3.5vw,16px)}
+@media(min-width:800px){.page{max-width:1100px}#page-home .wall{max-width:1150px;margin:auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}#page-home .lamp,#page-home .frame{grid-column:1/-1;justify-self:center}#page-home .garland{margin:0;min-width:0}#page-home .wall-row{margin:0}#page-home .objs{grid-column:1/-1}}
+
+/* V1.1 分頁載入提示 */
+#tabLoading{display:none;min-height:55vh;place-items:center;color:#64503e;text-align:center;padding:20px 16px;box-sizing:border-box}
+#tabLoading.on{display:grid}#tabLoading .load-inner{visibility:hidden}#tabLoading.show .load-inner{visibility:visible}
+.load-track{width:260px;max-width:75vw;height:100px;position:relative;overflow:hidden;margin:auto}
+.load-bag{position:absolute;top:5px;left:0;animation:bagWalk 2.4s linear infinite}
+.load-trail{position:absolute;left:8px;top:66px;font-size:24px;letter-spacing:7px;color:#bfa783;animation:bagTrail 2.4s linear infinite}
+@keyframes bagWalk{from{left:0;transform:rotate(-12deg)}to{left:calc(100% - 65px);transform:rotate(-12deg)}}
+@keyframes bagTrail{0%{clip-path:inset(0 100% 0 0)}95%{clip-path:inset(0 15% 0 0)}100%{clip-path:inset(0 15% 0 0);opacity:0}}
+@media(prefers-reduced-motion:reduce){.load-bag,.load-trail{animation:none}.load-bag{left:40%}}
 </style>
 </head>
 <body>
@@ -334,6 +348,7 @@ textarea.code{height:180px;font-size:12px;font-family:ui-monospace,monospace}
 </div>
 
 <main>
+<div id="tabLoading" role="status" aria-live="polite"><div class="load-inner"><div class="load-track" aria-hidden="true"><div class="load-trail">··········</div><div class="load-bag"><svg width="65" height="85" viewBox="0 0 65 85"><path d="M25 32V9Q25 5 29 5H45Q49 5 49 9V32" fill="none" stroke="#49382e" stroke-width="4"/><rect x="13" y="27" width="42" height="44" rx="8" fill="#cf6048" stroke="#49382e" stroke-width="2.5"/><path d="M23 31V67M45 31V67" stroke="#f4d69b" stroke-width="5"/><circle cx="34" cy="48" r="8" fill="#fff3d8"/><path d="M34 42L36 47L41 48L36 50L34 55L32 50L27 48L32 47Z" fill="#829d69"/><circle cx="22" cy="74" r="5" fill="#49382e"/><circle cx="47" cy="74" r="5" fill="#49382e"/></svg></div></div><div>旅行手帳準備中...</div></div></div>
   <section class="page on" id="page-home"></section>
   <section class="page" id="page-spots"></section>
   <section class="page" id="page-map">
@@ -509,7 +524,7 @@ function normalize(p){
   if(!p.to&&p.from&&p.days){const d=new Date(p.from+'T00:00:00');d.setDate(d.getDate()+Number(p.days)-1);p.to=d.toISOString().slice(0,10)}
   p.to=p.to||'';p.place=p.place||'';p.note=p.note||'';
   ['spots','links','places','sos'].forEach(k=>p[k]=toMap(p[k]));
-  delete p.start;delete p.days;delete p.subtitle;delete p.members;
+  delete p.start;delete p.days;delete p.subtitle;p.members=p.members||{};
   return p;
 }
 function saveProject(p){LS.set('tp.p.'+p.id,p);if(!plist.includes(p.id)){plist.push(p.id);LS.set('tp.list',plist)}}
@@ -523,6 +538,8 @@ function newProject(info={}){
     blank:true,...info,id:genId(),cloud:false,created:now,updated:now});
   saveProject(p);return p;
 }
+const memberId=LS.get("tp.memberId",null)||uid(); LS.set("tp.memberId",memberId);
+function registerMember(p=trip){const name=LS.get("tp.myname","");if(name&&p.members?.[memberId]!==name)commit({["members."+memberId]:name},p)}
 function cloudData(p){const d=clone(p);delete d.id;delete d.cloud;delete d.blank;return d}
 function pset(o,path,v){const ks=path.split('.');let a=o;for(let i=0;i<ks.length-1;i++){if(!a[ks[i]]||typeof a[ks[i]]!=='object')a[ks[i]]={};a=a[ks[i]]}const k=ks[ks.length-1];if(v===undefined)delete a[k];else a[k]=v}
 /* 所有修改都走這裡：先存手機，再同步雲端（只送有改的欄位，大家同時改不同東西不會互相蓋掉） */
@@ -557,7 +574,7 @@ async function cloudPush(id,ch){
   fb.updateDoc(fb.doc(fb.db,'trips',id),u).catch(e=>{console.warn(e);toast('同步失敗：'+(e.code||'稍後再試'))});
 }
 async function watchCurrent(){
-  watchQR();
+  watchQR(); watchCover(); registerMember();
   if(unsub){unsub();unsub=null}
   if(!trip.cloud||!FIREBASE_CONFIG)return;
   const fb=await cloudInit();if(!fb)return;
@@ -571,7 +588,7 @@ function softRender(){
   const ae=document.activeElement;
   if(curTab==='home'){if(!(ae&&ae.id==='fTitle'))renderHome()}
   else if(curTab==='spots')renderSpots();
-  else if(curTab==='set')renderSettings();
+  else if(curTab==='set'){if(ae?.id!=='myName')renderSettings()}
   else if(curTab==='map'){renderMapFrame();mapInfo()}
   if($('#wxSheet')&&$('#sheetbg').classList.contains('on'))showWeather();
 }
@@ -584,12 +601,13 @@ async function shareProject(){
     const fb=await cloudInit();if(!fb)return toast('雲端連不上，檢查一下設定');
     try{await fb.setDoc(fb.doc(fb.db,'trips',p.id),cloudData(p))}catch(e){console.warn(e);return toast('上傳失敗：'+(e.code||'請再試一次'))}
     p.cloud=true;p.blank=false;saveProject(p);watchCurrent();
+    try{const x=await PDB.get(p.id);if(x?.blob)await uploadCover(p,x.blob)}catch(e){toast("封面同步失敗："+(e.code||e.message))}
   }
   const url=location.origin+location.pathname+'#join='+p.id;
   $('#sheet').innerHTML=`<div class="sheet-grip"></div><h3>邀請朋友一起編輯</h3>
 <div class="share-qr" id="shareQR"><small class="muted">QR 產生中…</small></div>
 <p class="pcode">專案碼 <b>${fmtCode(p.id)}</b></p>
-<p class="muted small" style="text-align:center">朋友用手機相機掃 QR 就會加入這趟旅行。<br>已經把 App 加入主畫面的人：到「設定 → 輸入專案碼加入」。</p>
+<p class="muted small" style="text-align:center">朋友用手機相機掃 QR 就會加入這趟旅行。<br>已加入主畫面的人：可到 App 的「設定」貼上邀請連結或專案碼。</p>
 <div class="btns center"><button class="btn white" data-act="copy" data-text="${esc(url)}">${ic('link',16)}複製邀請連結</button>${navigator.share?`<button class="btn" data-act="nshare" data-text="${esc(url)}">${ic('share',16)}傳給朋友</button>`:''}<button class="btn red" data-act="closesheet">好了</button></div>`;
   $('#sheetbg').classList.add('on');
   try{if(!window.qrcode)await loadScript(QR_LIB);const q=qrcode(0,'M');q.addData(url);q.make();const box=$('#shareQR');if(box)box.innerHTML=`<img src="${q.createDataURL(8,2)}" alt="邀請 QR">`}
@@ -603,9 +621,9 @@ function shareNoCloud(){
   $('#sheetbg').classList.add('on');
 }
 async function joinProject(id,quiet){
-  id=String(id||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+  id=String(id||'').trim();id=(id.match(/#join=([A-Za-z0-9]+)/i)||[])[1]||id;id=id.toUpperCase().replace(/[^A-Z0-9]/g,'');
   if(id.length<6){toast('專案碼看起來不對');return false}
-  if(plist.includes(id)){if(!quiet){switchProject(id);toast('已經在這趟裡囉')}return true}
+  if(plist.includes(id)){switchProject(id);if(!quiet)toast('已經在這趟裡囉');return true}
   const fb=await cloudInit();if(!fb){alert('這個網址還沒設定雲端，沒辦法加入共同編輯。');return false}
   if(!navigator.onLine){toast('要有網路才能加入');return false}
   try{
@@ -618,7 +636,7 @@ async function joinProject(id,quiet){
 }
 function joinCodeSheet(){
   $('#sheet').innerHTML=`<div class="sheet-grip"></div><h3>輸入專案碼加入</h3>
-<label class="fld"><span>朋友給你的專案碼</span><input id="jcode" placeholder="例：AB3D-EFG4-HJ" autocapitalize="characters"></label>
+<label class="fld"><span>朋友給你的邀請連結或專案碼</span><input id="jcode" placeholder="例：AB3D-EFG4-HJ" autocapitalize="characters"></label>
 <div class="btns end"><button class="btn white" data-act="closesheet">取消</button><button class="btn red" id="jgo">加入</button></div>`;
   $('#sheetbg').classList.add('on');
   $('#jgo').onclick=async()=>{if(await joinProject($('#jcode').value))closeSheet()};
@@ -663,16 +681,25 @@ function parseCoords(s){s=String(s||'');const m=s.match(/!3d(-?\d+\.\d+)!4d(-?\d
 /* ========== 分頁切換 ========== */
 let curTab='home',dayFilter='all',openSpot=null;
 function renderNav(){$('#nav').innerHTML=[['home','首頁','home'],['spots','行程','list'],['map','地圖','map'],['qr','QR','qr'],['set','設定','set']].map(([k,l,i])=>`<button data-tab="${k}">${ic(i,22)}<span>${l}</span></button>`).join('')}
+let tabSeq=0, tabPending=false, tabTimer;
 function go(tab,after){
-  curTab=tab;
-  $$('.page').forEach(p=>p.classList.toggle('on',p.id==='page-'+tab));
+  const seq=++tabSeq;curTab=tab;tabPending=true;clearTimeout(tabTimer);
+  const loader=$('#tabLoading'),page=$('#page-'+tab);
+  $$('.page').forEach(p=>p.classList.remove('on'));
   $$('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
   if(tab!=='map')stopGPS();
-  if(tab==='home')renderHome();else if(tab==='spots')renderSpots();else if(tab==='qr')renderQR();else if(tab==='set')renderSettings();else if(tab==='map')mapShow();
-  if(tab!=='map')window.scrollTo(0,0);
-  after&&after();
+  loader.classList.remove('show');loader.classList.add('on');
+  window.scrollTo(0,0);
+  tabTimer=setTimeout(()=>{if(seq===tabSeq)loader.classList.add('show')},200);
+  requestAnimationFrame(()=>setTimeout(async()=>{
+    if(seq!==tabSeq)return;
+    try{
+      if(tab==='home')renderHome();else if(tab==='spots')renderSpots();else if(tab==='qr')await renderQR();else if(tab==='set')renderSettings();else if(tab==='map')mapShow();
+    }catch(e){console.warn(e);toast('頁面讀取失敗，請重新選擇分頁');}
+    finally{if(seq===tabSeq){clearTimeout(tabTimer);tabPending=false;loader.classList.remove('on','show');page.classList.add('on');after&&after();}}
+  },0));
 }
-function rerender(){if(curTab==='home')renderHome();else if(curTab==='spots')renderSpots();else if(curTab==='set')renderSettings();else if(curTab==='map'){renderMapFrame();mapInfo()}}
+function rerender(){if(tabPending)return;if(curTab==='home')renderHome();else if(curTab==='spots')renderSpots();else if(curTab==='set')renderSettings();else if(curTab==='map'){renderMapFrame();mapInfo()}}
 
 /* ========== 首頁：家裡的牆 ========== */
 function noteTile(l){
@@ -720,14 +747,18 @@ document.addEventListener('focusout',e=>{if(e.target.id!=='fTitle')return;const 
 document.addEventListener('keydown',e=>{if(e.target.id==='fTitle'&&e.key==='Enter'){e.preventDefault();e.target.blur()}});
 
 /* ========== 掛繩拍立得：每一趟旅行 ========== */
-let polaURLs=[];
-function polaCap(p){return p.from?`<b>${fmtDot(p.from)}</b><i>– ${fmtDot(p.to||p.from)}</i>`:'<b>日期未定</b>'}
+let polaURLs=[],coverUnsub=null,coverSeq=0;
+function coverColor(p){return /^#[0-9a-f]{6}$/i.test(p?.frameColor||'')?p.frameColor:'#ffffff'}
+async function uploadCover(p,blob){if(!navigator.onLine)throw Error('共享封面需要連網');const fb=await cloudInit();if(!fb)throw Error('雲端連不上');const image=await compressSharedQR(blob);await fb.setDoc(fb.doc(fb.db,'trips',p.id,'cover','main'),{mime:image.type,image:fb.Bytes.fromUint8Array(new Uint8Array(await image.arrayBuffer()))})}
+async function watchCover(){const seq=++coverSeq;if(coverUnsub){coverUnsub();coverUnsub=null}const p=trip;if(!p.cloud)return;const fb=await cloudInit();if(!fb||seq!==coverSeq)return;coverUnsub=fb.onSnapshot(fb.doc(fb.db,'trips',p.id,'cover','main'),async snap=>{if(!snap.exists()||seq!==coverSeq)return;const d=snap.data();if(!d.image)return;await PDB.put({id:p.id,blob:new Blob([d.image.toUint8Array()],{type:d.mime})});if(curTab==='home'&&trip.id===p.id)renderHome()},e=>console.warn('cover',e))}
+
+function polaCap(p){return p.from?`<b class="date-line">${fmtDot(p.from)} – ${fmtDot(p.to||p.from)}</b>`:'<b>日期未定</b>'}
 function garlandHTML(){
   const ps=allProjects().sort((a,b)=>{if(!a.from&&b.from)return -1;if(a.from&&!b.from)return 1;return (b.from||'').localeCompare(a.from||'')||(b.created||0)-(a.created||0)});
   setTimeout(fillGarlandPhotos,0);
   return `<div class="garland wall-item" style="--i:1"><div class="garland-head"><span class="label">我們的旅行・${ps.length} 趟</span></div><div class="garland-track">
 <div class="slot"><button class="pola add" data-act="padd"><span class="pola-photo">${ic('plus',28)}</span><span class="pola-cap"><b>新增</b><small>下一趟旅行</small></span></button></div>
-${ps.map(p=>`<div class="slot"><button class="pola${p.id===trip.id?' cur':''}" data-act="popen" data-id="${p.id}"><span class="pola-photo" data-ph="${p.id}">${ic('camera',26)}</span><span class="pola-cap">${polaCap(p)}<small>${esc(p.place||'點我編輯')}</small></span></button></div>`).join('')}
+${ps.map(p=>`<div class="slot"><button class="pola${p.id===trip.id?' cur':''}" style="--pcolor:${coverColor(p)}" data-act="popen" data-id="${p.id}"><span class="pola-photo" data-ph="${p.id}">${ic('camera',26)}</span><span class="pola-cap">${polaCap(p)}<small>${esc(p.place||'點我編輯')}</small></span></button></div>`).join('')}
 </div></div>`;
 }
 async function fillGarlandPhotos(){
@@ -746,7 +777,7 @@ async function openPola(id){
   const p=id===trip.id?trip:loadProject(id);if(!p)return;
   let u=null;try{const x=await PDB.get(id);if(x&&x.blob)u=URL.createObjectURL(x.blob)}catch(e){}
   const cur=id===trip.id;
-  showViewer(`<div class="v-pola"><div class="pola big${cur?' cur':''}">${u?`<img class="pola-photo" src="${u}" alt="">`:`<span class="pola-photo">${ic('camera',40)}</span>`}<span class="pola-cap">${polaCap(p)}<small>${esc(p.place||'')}</small></span></div>${p.note?`<p class="pnote">${esc(p.note)}</p>`:''}<p class="muted small">「${esc(p.title)}」</p></div>
+  showViewer(`<div class="v-pola"><div class="pola big${cur?' cur':''}" style="--pcolor:${coverColor(p)}">${u?`<img class="pola-photo" src="${u}" alt="">`:`<span class="pola-photo">${ic('camera',40)}</span>`}<span class="pola-cap">${polaCap(p)}<small>${esc(p.place||'')}</small>${p.note?`<small class="pnote">${esc(p.note)}</small>`:''}</span></div><p class="muted small">「${esc(p.title)}」</p></div>
 <div class="btns center">${cur?`<button class="btn" data-act="share">${ic('qr',16)}邀請朋友</button>`:`<button class="btn red" data-act="pswitch" data-id="${id}">${ic('home',16)}打開這趟</button>`}<button class="btn white" data-act="pedit" data-id="${id}">${ic('edit',16)}編輯</button><button class="btn white" data-act="closeview">關閉</button></div>`,u);
 }
 async function editProject(p){
@@ -760,7 +791,7 @@ async function editProject(p){
 <div class="fld2"><label class="fld"><span>去程日期</span><input type="date" name="from" value="${esc(p?p.from:'')}"></label><label class="fld"><span>回程日期</span><input type="date" name="to" value="${esc(p?p.to:'')}"></label></div>
 <label class="fld"><span>國家/城市</span><input name="place" value="${esc(p?p.place:'')}" placeholder="例：日本/大阪、泰國/清邁"></label>
 <label class="fld"><span>一句話（選填）</span><textarea name="note" rows="2" placeholder="例：第一次看到雪！">${esc(p?p.note:'')}</textarea></label>
-<p class="muted small">照片只存在你的手機，朋友看到的是自己放的照片。</p>
+<label class="fld"><span>照片外框顏色</span><input type="color" name="frameColor" value="${coverColor(p)}"></label><p class="muted small">共享行程的封面照片及外框顏色會同步給同行成員。</p>
 <div class="btns end">${isNew?'':`<button type="button" class="btn white danger" id="ppDel">${ic('trash',18)}從手機移除</button>`}<span class="grow"></span><button type="button" class="btn white" data-act="closesheet">取消</button><button type="submit" class="btn red">${isNew?'掛上去':'儲存'}</button></div></form>`;
   $('#sheetbg').classList.add('on');$('#sheet').scrollTop=0;
   const frm=$('#ppForm');
@@ -774,11 +805,12 @@ async function editProject(p){
     if(!place)return toast('寫一下國家/城市');
     try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(err){}
     if(isNew){
-      const np=newProject({from,to,place,note,blank:false});
+      const np=newProject({from,to,place,note,frameColor:frm.elements.frameColor.value,blank:false});
       if(blob)await PDB.put({id:np.id,blob}).catch(()=>toast('照片存不進去'));
       closeSheet();switchProject(np.id);toast('掛上去了！');
     }else{
-      const target=p.id===trip.id?trip:p;commit({from,to,place,note},target);
+      const target=p.id===trip.id?trip:p;if(blob&&target.cloud){try{await uploadCover(target,blob)}catch(e){return toast("封面同步失敗："+(e.code||e.message))}}
+      commit({from,to,place,note,frameColor:frm.elements.frameColor.value},target);
       if(changed&&blob)await PDB.put({id:p.id,blob}).catch(()=>toast('照片存不進去'));
       closeSheet();rerender();toast('改好了');
     }};
@@ -965,10 +997,10 @@ function renderSpots(){
   const days=Array.from({length:maxDay},(_,i)=>i+1);
   const chips=[['all','全部'],...days.map(d=>[String(d),`Day ${d}`]),['0','想去清單']];
   const groups=dayFilter==='all'?[...days,0]:[Number(dayFilter)];
-  $('#page-spots').innerHTML=`<div class="pagehead"><h1>行程</h1><button class="btn" data-act="addspot">${ic('plus',18)}新增</button></div>
+  $('#page-spots').innerHTML=`<div class="pagehead"><h1>行程</h1><div class="btns"><button class="btn white" data-act="tripshare">分享／下載</button><button class="btn" data-act="addspot">${ic('plus',18)}新增</button></div></div>
 <div class="chips">${chips.map(([v,l])=>`<button class="chip${dayFilter===v?' on':''}" data-act="day" data-day="${v}">${l}</button>`).join('')}</div>
 ${groups.map(d=>{const list=spotsOfDay(d);if(!list.length&&dayFilter==='all'&&d!==1)return '';
- return `<h3 class="dayhead">${d?`Day ${d}<small>${fmtD(dayDate(d))}</small>`:'想去清單<small>還沒排進哪一天的</small>'}</h3>${list.length?list.map(spotCard).join(''):'<p class="muted">還沒有東西，按右上「新增」</p>'}`}).join('')}`;
+ return `<h3 class="dayhead">${d?`Day ${d}<small>${fmtD(dayDate(d))}</small>`:'想去清單<small>還沒排進哪一天的</small>'}</h3>${list.length?list.map(spotCard).join(''):'<p class="muted">還沒有東西，按右上「新增」</p>'}`}).join('')}<section class="card"><h2>同行成員</h2><p>${Object.values(trip.members||{}).map(esc).join('、')||'尚未設定名稱'}</p></section>`;
 }
 function spotFields(){return[
   {k:'name',label:'名稱',req:1,ph:'例：清水寺'},
@@ -1196,11 +1228,9 @@ function renderSettings(){
   const sw=!!(navigator.serviceWorker&&navigator.serviceWorker.controller),w=wxData(),mode=netMode();
   const cloudTxt=!FIREBASE_CONFIG?'還沒設定雲端（只有這支手機看得到）':trip.cloud?`已開啟・專案碼 ${fmtCode(trip.id)}`:'還沒分享（按「邀請朋友」開啟）';
   $('#page-set').innerHTML=`<div class="pagehead"><h1>設定</h1></div>
-<section class="card tape"><h2>這趟旅行</h2>
-<dl class="kv"><dt>牆上的字</dt><dd>${esc(trip.title)}</dd><dt>日期</dt><dd>${trip.from?`${fmtDot(trip.from)} – ${fmtDot(trip.to)}（${tripDays()} 天）`:'還沒決定'}</dd><dt>地點</dt><dd>${esc(trip.place||'-')}</dd><dt>共同編輯</dt><dd>${cloudTxt}</dd></dl>
-<div class="btns"><button class="btn white" data-act="edittrip">${ic('edit',16)}編輯日期、地點</button><button class="btn red" data-act="share">${ic('qr',16)}邀請朋友</button></div></section>
-<section class="card"><h2>加入朋友的旅行</h2><p class="small">朋友給你專案碼，或直接用相機掃他的邀請 QR。</p>
-<div class="btns"><button class="btn" data-act="joincode">輸入專案碼加入</button></div></section>
+<section class="card tape"><h2>自己的名稱</h2><label class="fld"><input id="myName" value="${esc(LS.get('tp.myname',''))}" placeholder="輸入名稱（最多14字）"></label><button class="btn" data-act="savename">確定</button></section>
+<section class="card"><h2>加入朋友的旅行</h2><p class="small">掃描邀請 QR 後若開啟瀏覽器，可在主畫面 App 內貼上邀請連結或專案碼。</p>
+<div class="btns"><button class="btn" data-act="joincode">貼上邀請連結／專案碼</button></div></section>
 <section class="card"><h2>網路模式</h2>
 <div class="seg"><button data-act="mode" data-v="online" class="${mode==='online'?'on':''}">連網模式<small>正常使用 Google 地圖</small></button><button data-act="mode" data-v="offline" class="${mode==='offline'?'on':''}">離線模式<small>不載入地圖・最省網路</small></button></div>
 <p class="muted small">${mode==='offline'?'現在是離線模式：不載入 Google 地圖、不下載天氣。行程、QR、已下載的天氣都照常能看。':'現在是連網模式：地圖頁會載入 Google 地圖。'}</p></section>
@@ -1222,12 +1252,8 @@ ${ordered(trip.links).map(l=>`<div class="lrow"><span class="dot c-${l.color}"><
 <section class="card"><div class="row-between"><h2>緊急電話</h2><button class="btn small" data-act="addsos">${ic('plus',15)}新增</button></div>
 ${ordered(trip.sos).map(x=>`<div class="lrow"><span class="t">${esc(x.name)} <small class="muted">${esc(x.tel)}</small></span><button class="btn small white" data-act="editsos" data-id="${x.id}">${ic('edit',15)}</button></div>`).join('')||'<p class="muted">還沒有</p>'}
 <p class="muted small">記得加上目的地的報警、救護電話，還有住宿的電話。</p></section>
-<section class="card"><h2>行程碼（沒有雲端時用）</h2>
-<p class="small">複製行程碼傳給朋友，對方「貼上行程碼」會得到一份複本（不會同步）。</p>
-<div class="btns"><button class="btn white" data-act="export">${ic('copy',16)}複製行程碼</button><button class="btn white" data-act="import">貼上行程碼</button></div>
-<div class="btns"><button class="btn small white" data-act="exportfile">下載行程檔</button><button class="btn small white" data-act="importfile">讀取行程檔</button></div></section>
 <section class="card"><h2>其他</h2><div class="btns"><button class="btn white" data-act="introtoggle">開場動畫：${LS.get('tp.intro','on')==='off'?'關':'開'}</button><button class="btn white danger" data-act="premove">從手機移除這趟</button></div>
-<p class="muted small">QR 收藏可選擇個人專用或行程共享；拍立得照片仍只存在自己手機。<br>旅行手帳 ${APP_VERSION}</p></section>`;
+<p class="muted small">QR 收藏可選擇個人專用或行程共享；共享行程的拍立得照片會同步。<br>旅行手帳 ${APP_VERSION}</p></section>`;
 }
 function editLink(l){const isNew=!l;openForm({title:isNew?'新增連結':'編輯連結',fields:[{k:'title',label:'名稱',req:1},{k:'url',label:'網址',type:'url',ph:'https://…'},{k:'note',label:'小字說明'},{k:'color',label:'顏色',type:'select',opts:COLORS}],values:l||{color:'butter'},
   onSave:v=>{const o={...(l||{id:uid(),o:Date.now()}),...v};commit({['links.'+o.id]:o});rerender()},
@@ -1243,19 +1269,24 @@ function exportCode(){const s=JSON.stringify(cloudData(trip));if(navigator.clipb
 function importCode(){$('#sheet').innerHTML=`<div class="sheet-grip"></div><h3>貼上行程碼</h3><textarea class="code" id="impTxt" placeholder="把朋友傳來的行程碼貼在這裡"></textarea><div class="btns end"><button class="btn white" data-act="closesheet">取消</button><button class="btn red" id="impGo">匯入</button></div>`;$('#sheetbg').classList.add('on');$('#impGo').onclick=()=>applyImport($('#impTxt').value)}
 function applyImport(txt){let t;try{t=JSON.parse(String(txt).trim())}catch(e){return toast('行程碼怪怪的，有複製完整嗎？')}
   if(!t||typeof t!=='object'||!t.spots)return toast('這好像不是行程碼');
-  const p=newProject({...normalize(t),blank:false});closeSheet();switchProject(p.id);toast('匯入完成，掛在牆上了！')}
+  const p=newProject({...normalize(t),members:{},blank:false});closeSheet();switchProject(p.id);toast('匯入完成，掛在牆上了！')}
+function showTripShare(){$('#sheet').innerHTML=`<div class="sheet-grip"></div><h3>分享／下載行程</h3><p>PDF 可供朋友查看；行程檔可離線傳送及匯入。</p><div class="btns"><button class="btn" data-act="printtrip">列印／儲存 PDF</button><button class="btn white" data-act="exportfile">下載行程檔</button><button class="btn white" data-act="importfile">匯入行程檔</button><button class="btn white" data-act="closesheet">關閉</button></div>`;$('#sheetbg').classList.add('on')}
+function printTrip(){const w=window.open('','_blank');if(!w)return toast('請允許開啟新視窗');const days=Array.from({length:tripDays()},(_,i)=>i+1).concat(0);w.document.write(`<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><title>${esc(trip.title)}</title><style>body{font:15px system-ui;color:#333;margin:24px}article{break-inside:avoid;border-bottom:1px solid #ddd;padding:10px 0}h2{color:#a54d3d}p{white-space:pre-wrap;margin:4px 0}@page{size:A4;margin:15mm}</style><h1>${esc(trip.title)}</h1><p>${esc(trip.place)}　${fmtDot(trip.from)} – ${fmtDot(trip.to)}</p>${days.map(d=>{const a=spotsOfDay(d);return a.length?`<h2>${d?'Day '+d+' '+fmtD(dayDate(d)):'想去清單'}</h2>${a.map(x=>`<article><b>${esc(x.time||'')}　${esc(x.name)}</b>${[x.addr,x.hours,x.transit,x.note,x.url].filter(Boolean).map(v=>`<p>${esc(v)}</p>`).join('')}</article>`).join('')}`:''}).join('')}</html>`);w.document.close();w.focus();w.print()}
 function exportFile(){const b=new Blob([JSON.stringify(cloudData(trip),null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=(trip.place||trip.title||'trip').replace(/[\\/:*?"<>|]/g,'_')+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
 $('#tripfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(f)applyImport(await f.text())};
 
 /* ========== 點擊事件 ========== */
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-act],[data-tab]');if(!t)return;
-  if(t.dataset.tab){go(t.dataset.tab);return}
+  if(t.dataset.tab){t.blur();go(t.dataset.tab);return}
   const a=t.dataset.act,id=t.dataset.id,s=id?trip.spots[id]:null;
   switch(a){
     case 'toggle':openSpot=openSpot===id?null:id;renderSpots();break;
     case 'openspot':openSpot=id;dayFilter='all';go('spots',()=>setTimeout(()=>{const el=$('#sp-'+id);el&&el.scrollIntoView({behavior:'smooth',block:'center'})},60));break;
     case 'day':dayFilter=t.dataset.day;renderSpots();break;
+    case 'savename':{const n=$('#myName').value.trim();if(!n||Array.from(n).length>14){toast('名稱須為1～14字');break}LS.set('tp.myname',n);registerMember();toast('名稱已儲存');renderSettings();break}
+    case 'tripshare':showTripShare();break;
+    case 'printtrip':printTrip();break;
     case 'addspot':editSpot(null);break;
     case 'editspot':if(s)editSpot(s);break;
     case 'showmap':showOnMap(s);break;
